@@ -21,16 +21,20 @@ try { renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: true
 catch (e) { root.classList.add('no3d'); }
 
 if (renderer) {
-const DPR = Math.min(devicePixelRatio, small ? 1.5 : 1.75);
+// no graphics acceleration (software renderer): start light so the page stays responsive
+let soft = false;
+try { const gl = renderer.getContext(), ext = gl.getExtension('WEBGL_debug_renderer_info'); soft = /swiftshader|llvmpipe|software|basic render/i.test(String(ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : '')); } catch (e) {}
+const DPR = soft ? 0.75 : Math.min(devicePixelRatio, small ? 1.5 : 1.75);
 renderer.setPixelRatio(DPR);
 renderer.setSize(innerWidth, innerHeight, false);
 renderer.setClearColor(0x000000, 0);
+renderer.debug.checkShaderErrors = false; // avoids a blocking wait on the shader compiler at start
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.1, 400);
 camera.position.set(0, 0, 22);
 
-const N = small ? 24000 : 64000;
+const N = soft ? 16000 : small ? 24000 : 64000;
 const R = Math.random;
 const gauss = () => (R() + R() + R() + R() - 2) / 2;
 
@@ -249,8 +253,10 @@ function shapeInfinity() {
   const ribs = []; for (let i = 0; i < n; i += 15) ribs.push([outer[i].clone(), inner[i].clone()]);
   return sample3D([outer, inner, outer.map((v) => v.clone().add(new V3(0, 0, 0.35))), inner.map((v) => v.clone().add(new V3(0, 0, 0.35))), ...ribs]);
 }
-const hShapes = [shapeLens(), shapeWindow(), shapeCode(), shapeGizmo(), shapeSpark(), shapeInfinity()];
-const shapes = [shapeStar(), shapeGalaxy(), shapeCube(), shapeHelix(), shapeGlobe(), shapeText('99')];
+// Only the opening star is built before the first frame. The other 11 shapes are built
+// one per idle slice (see below), so the page stays responsive while it loads.
+const shapeFns = [shapeStar, shapeGalaxy, shapeCube, shapeHelix, shapeGlobe, () => shapeText('99'),
+  shapeLens, shapeWindow, shapeCode, shapeGizmo, shapeSpark, shapeInfinity];
 const geo = new THREE.BufferGeometry();
 geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3));
 // all shapes packed in one float texture: 7 section shapes + 6 service shapes
@@ -259,18 +265,32 @@ const texData = new Float32Array(TW * ROWS * NS * 4);
 function putShape(si, arr) { for (let i = 0; i < N; i++) { const o = (si * ROWS * TW + i) * 4; texData[o] = arr[i * 3]; texData[o + 1] = arr[i * 3 + 1]; texData[o + 2] = arr[i * 3 + 2]; } }
 const shapeTex = new THREE.DataTexture(texData, TW, ROWS * NS, THREE.RGBAFormat, THREE.FloatType);
 shapeTex.minFilter = shapeTex.magFilter = THREE.NearestFilter;
-shapes.forEach((a, i) => putShape(i, a));
+{ const star = shapeFns[0](); for (let si = 0; si < NS; si++) putShape(si, star); } // every slot starts as the star
 const idx = new Float32Array(N); for (let i = 0; i < N; i++) idx[i] = i;
 geo.setAttribute('aIdx', new THREE.BufferAttribute(idx, 1));
-hShapes.forEach((h, i) => putShape(6 + i, h)); shapeTex.needsUpdate = true;
+shapeTex.needsUpdate = true;
 const rnd = new Float32Array(N * 4); for (let i = 0; i < N * 4; i++) rnd[i] = R();
 geo.setAttribute('aR', new THREE.BufferAttribute(rnd, 4));
 geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 60);
-// rebuild "99" once the brand font is ready
-if (document.fonts) document.fonts.load("700 100px 'Space Grotesk'").then(() => { putShape(5, shapeText('99')); putShape(8, shapeCode()); shapeTex.needsUpdate = true; }).catch(() => {});
+// build the remaining shapes in the order the page shows them, one per idle slice
+{
+  const idle = window.requestIdleCallback ? (f) => requestIdleCallback(f, { timeout: 500 }) : (f) => setTimeout(f, 40);
+  const queue = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+  let fontOk = !document.fonts, stale = false, done = false;
+  const redoText = () => { putShape(5, shapeFns[5]()); putShape(8, shapeFns[8]()); shapeTex.needsUpdate = true; };
+  const next = () => {
+    const si = queue.shift();
+    if (si === undefined) { done = true; if (stale && fontOk) redoText(); if (reduce) requestAnimationFrame(loop); return; }
+    if ((si === 5 || si === 8) && !fontOk) stale = true; // drawn with a fallback font: redo when the brand font is ready
+    putShape(si, shapeFns[si]()); shapeTex.needsUpdate = true;
+    idle(next);
+  };
+  idle(next);
+  if (document.fonts) document.fonts.load("700 100px 'Space Grotesk'").then(() => { fontOk = true; if (done && stale) redoText(); }).catch(() => {});
+}
 
 const U = {
-  uTime: { value: 0 }, uMorph: { value: 0 }, uPx: { value: DPR }, uSize: { value: small ? 2.4 : 2.1 },
+  uTime: { value: 0 }, uMorph: { value: 0 }, uPx: { value: DPR }, uSize: { value: soft ? 3.8 : small ? 2.4 : 2.1 },
   uMouse: { value: new THREE.Vector2(9, 9) }, uMouseStr: { value: 0 }, uPulseT: { value: -100 }, uIntro: { value: 0 },
   uFocus: { value: 22 }, uAlpha: { value: 1 }, uAspect: { value: innerWidth / innerHeight }, uVel: { value: 0 }, uHover: { value: 0 }, uHA: { value: 0 }, uHB: { value: 0 }, uShapes: { value: shapeTex }, uRows: { value: ROWS }, uHT: { value: 1 }, uHM: { value: 0 },
 };
@@ -413,7 +433,7 @@ addEventListener('resize', () => {
 
 // ---------- loop ----------
 const clock = new THREE.Clock();
-let running = true, fpsN = 0, fpsT = 0, q = 0;
+let running = true, fpsN = 0, fpsT = 0, q = soft ? 2 : 0;
 document.addEventListener('visibilitychange', () => { running = !document.hidden; if (running) { clock.getDelta(); requestAnimationFrame(loop); } });
 const halfH = () => camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
 
@@ -480,7 +500,11 @@ function loop(now) {
   if (!reduce) requestAnimationFrame(loop);
 }
 if (reduce) { U.uIntro.value = 1; U.uTime.value = 3; const r = () => { st.morph = target().morph; st.side = target().side; loop(performance.now()); }; r(); addEventListener('scroll', () => requestAnimationFrame(r), { passive: true }); }
-else requestAnimationFrame(loop);
+else {
+  // compile the shaders off the main thread where the browser allows it, then start
+  const start = () => requestAnimationFrame(loop);
+  try { renderer.compileAsync(scene, camera).then(start, start); } catch (e) { start(); }
+}
 }
 // without WebGL, Lenis still needs its own loop
 if (!renderer && lenis) { const raf = (t) => { lenis.raf(t); requestAnimationFrame(raf); }; requestAnimationFrame(raf); }
