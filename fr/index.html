@@ -37,7 +37,7 @@ a{color:inherit}.wrap{max-width:1320px;margin:0 auto;padding:0 clamp(20px,4vw,56
 #nova{position:fixed;inset:0;width:100vw;height:100vh;height:100lvh;display:block;z-index:0;pointer-events:none}
 .no3d #nova{display:none}
 main,footer,.top{position:relative;z-index:2}
-.wm{display:inline-block;overflow:hidden;vertical-align:top;padding:0 .04em .12em;margin:0 -.04em -.12em}
+.wm{display:inline-block;overflow:hidden;vertical-align:top;padding:0 .06em .26em;margin:0 -.06em -.26em}
 .wi{display:inline-block;transform:translateY(110%) rotate(4deg);transform-origin:0 100%;transition:transform 1.2s var(--ease);transition-delay:calc(var(--i)*55ms + var(--b,0ms))}
 .in .wi,.go .hero .wi{transform:none}
 .rv{opacity:0;transform:translateY(40px);transition:opacity 1s var(--ease),transform 1.2s var(--ease);transition-delay:var(--d,0ms)}.rv.in{opacity:1;transform:none}
@@ -113,7 +113,7 @@ main,footer,.top{position:relative;z-index:2}
 .kick{display:inline-flex;align-items:center;gap:10px;font-size:14px;color:var(--mut);margin-bottom:30px}
 .kick b{width:10px;height:10px;border-radius:50%;background:var(--g);box-shadow:0 0 0 0 rgba(255,186,8,.5);animation:ping 2.4s infinite}@keyframes ping{to{box-shadow:0 0 0 14px rgba(255,186,8,0)}}
 .hero h1{font-size:clamp(42px,5.3vw,94px);line-height:.94;letter-spacing:-.05em;--b:250ms}
-.hero h1 .l2 .wi{background:linear-gradient(100deg,#FF8A5B,var(--o) 25%,var(--g) 45%,#FFE3A3 50%,var(--g) 55%,var(--o) 75%,#FF8A5B);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shim 9s linear infinite}
+.hero h1 .l2 .wi{padding-bottom:.2em;margin-bottom:-.2em;background:linear-gradient(100deg,#FF8A5B,var(--o) 25%,var(--g) 45%,#FFE3A3 50%,var(--g) 55%,var(--o) 75%,#FF8A5B);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shim 9s linear infinite}
 @keyframes shim{from{background-position:0% 0}to{background-position:-300% 0}}
 .hero h1 .l2{display:block}
 .fade{opacity:0;transform:translateY(24px);transition:opacity 1s var(--ease),transform 1.2s var(--ease)}.go .fade{opacity:1;transform:none}
