@@ -1,0 +1,23 @@
+# File generato da tools/csp.py: non modificarlo a mano.
+/*
+  Content-Security-Policy: default-src 'none'; script-src 'self' 'sha256-Z9LSmErb/pLIg0z0gXvxNzW+IGvFmCPzb6VcqRIrkOQ=' 'sha256-xrSRrDcp/8ZJg7w3dgJp0o7oLMrjofOCud/Xdu1lPJE=' 'sha256-3jw2dj7D+uIUbnsK53eJmXNhTeJmR08VHyMsB2bEdwE=' 'sha256-wBaiVXTYnr7FbIiVofdHtGEkcWv4672E5kqHPx6oiNo=' 'sha256-VW3Y18KfviHvicn0Ry9Js5lCX6lpqB85elPOr+AhvVA='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'; upgrade-insecure-requests
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=()
+
+/fonts/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/firma/*
+  Cache-Control: public, max-age=2592000
+
+/og.jpg
+  Cache-Control: public, max-age=2592000
+
+/favicon.svg
+  Cache-Control: public, max-age=2592000
+
+/js/*
+  Cache-Control: public, max-age=604800
